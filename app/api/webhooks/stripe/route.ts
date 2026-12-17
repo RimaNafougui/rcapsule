@@ -30,34 +30,59 @@ async function markEventProcessed(eventId: string): Promise<void> {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
+// Webhook payloads follow the endpoint's API version, which can differ from
+// the SDK's. Since 2025-03-31 these fields live on the subscription items and
+// on invoice.parent; older versions send them at the top level.
+function getPeriodEnd(subscription: Stripe.Subscription): string | null {
+  const seconds =
+    subscription.items.data[0]?.current_period_end ??
+    (subscription as { current_period_end?: number }).current_period_end;
+
+  return seconds ? new Date(seconds * 1000).toISOString() : null;
+}
+
+function getInvoiceSubscriptionId(invoice: Stripe.Invoice): string | undefined {
+  const subscription =
+    invoice.parent?.subscription_details?.subscription ??
+    (invoice as { subscription?: string | { id: string } | null }).subscription;
+
+  return typeof subscription === "string" ? subscription : subscription?.id;
+}
+
+// Database errors are thrown, not logged, so the handler returns 500 and
+// Stripe redelivers the event instead of it being marked as processed.
+async function findUserId(subscriptionId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("User")
+    .select("id")
+    .eq("stripe_subscription_id", subscriptionId)
+    .maybeSingle();
+
+  if (error) throw new Error(`User lookup failed: ${error.message}`);
+
+  return data?.id ?? null;
+}
+
+async function updateUser(userId: string, fields: Record<string, unknown>) {
+  const { error } = await supabase.from("User").update(fields).eq("id", userId);
+
+  if (error) throw new Error(`User update failed: ${error.message}`);
+}
+
 async function updateSubscription(
   userId: string,
   subscription: Stripe.Subscription,
   customerId?: string,
 ) {
-  // current_period_end exists at runtime but TS types for the 2025 API version
-  // expose it under a different path — cast to any to access it safely.
-  const periodEndTs = (subscription as any).current_period_end as
-    | number
-    | undefined;
-  const periodEnd = periodEndTs
-    ? new Date(periodEndTs * 1000).toISOString()
-    : null;
-
   const isActive =
     subscription.status === "active" || subscription.status === "trialing";
 
-  const { error } = await supabase
-    .from("User")
-    .update({
-      subscription_status: isActive ? "premium" : "free",
-      ...(customerId ? { stripe_customer_id: customerId } : {}),
-      stripe_subscription_id: subscription.id,
-      subscription_period_end: periodEnd,
-    })
-    .eq("id", userId);
-
-  if (error) console.error("Failed to update user subscription:", error);
+  await updateUser(userId, {
+    subscription_status: isActive ? "premium" : "free",
+    ...(customerId ? { stripe_customer_id: customerId } : {}),
+    stripe_subscription_id: subscription.id,
+    subscription_period_end: getPeriodEnd(subscription),
+  });
 }
 
 // ─── Handler ──────────────────────────────────────────────────────────────
@@ -109,22 +134,11 @@ export async function POST(request: NextRequest) {
 
       case "customer.subscription.updated": {
         const subscription = event.data.object as Stripe.Subscription;
-        const userId = subscription.metadata?.userId;
+        const userId =
+          subscription.metadata?.userId || (await findUserId(subscription.id));
 
         if (!userId) {
-          // Fall back to looking up by stripe_subscription_id
-          const { data: user } = await supabase
-            .from("User")
-            .select("id")
-            .eq("stripe_subscription_id", subscription.id)
-            .single();
-
-          if (!user) {
-            console.error("No user found for subscription:", subscription.id);
-            break;
-          }
-
-          await updateSubscription(user.id, subscription);
+          console.error("No user found for subscription:", subscription.id);
           break;
         }
 
@@ -134,14 +148,9 @@ export async function POST(request: NextRequest) {
 
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
+        const userId = await findUserId(subscription.id);
 
-        const { data: user } = await supabase
-          .from("User")
-          .select("id")
-          .eq("stripe_subscription_id", subscription.id)
-          .single();
-
-        if (!user) {
+        if (!userId) {
           console.error(
             "No user found for deleted subscription:",
             subscription.id,
@@ -149,47 +158,25 @@ export async function POST(request: NextRequest) {
           break;
         }
 
-        const { error } = await supabase
-          .from("User")
-          .update({
-            subscription_status: "free",
-            subscription_period_end: null,
-          })
-          .eq("id", user.id);
-
-        if (error)
-          console.error("Failed to downgrade user subscription:", error);
+        await updateUser(userId, {
+          subscription_status: "free",
+          subscription_period_end: null,
+        });
         break;
       }
 
       case "invoice.payment_failed": {
         const invoice = event.data.object as Stripe.Invoice;
-        // invoice.subscription moved in the 2025 Stripe API — access via any
-        const invoiceSub = (invoice as any).subscription as
-          | string
-          | { id: string }
-          | null;
-        const subscriptionId =
-          typeof invoiceSub === "string" ? invoiceSub : invoiceSub?.id;
+        const subscriptionId = getInvoiceSubscriptionId(invoice);
 
         if (!subscriptionId) break;
 
-        const { data: user } = await supabase
-          .from("User")
-          .select("id")
-          .eq("stripe_subscription_id", subscriptionId)
-          .single();
+        const userId = await findUserId(subscriptionId);
 
-        if (!user) break;
+        if (!userId) break;
 
         // Mark as past_due — don't immediately downgrade to free
-        const { error } = await supabase
-          .from("User")
-          .update({ subscription_status: "past_due" })
-          .eq("id", user.id);
-
-        if (error)
-          console.error("Failed to mark subscription past_due:", error);
+        await updateUser(userId, { subscription_status: "past_due" });
         break;
       }
     }
