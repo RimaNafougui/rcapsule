@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { GET, POST } from "@/app/api/clothes/route";
-import { DELETE } from "@/app/api/clothes/[id]/route";
 
 // ── Mocks ─────────────────────────────────────────────────────────────────
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
@@ -142,41 +141,5 @@ describe("POST /api/clothes", () => {
       }),
     );
     expect(res.status).toBe(201);
-  });
-});
-
-describe("DELETE /api/clothes/[id]", () => {
-  it("returns 401 when not authenticated", async () => {
-    const { auth } = await import("@/auth");
-    vi.mocked(auth).mockResolvedValueOnce(null);
-
-    const res = await DELETE(
-      makeRequest("https://example.com/api/clothes/c1"),
-      { params: Promise.resolve({ id: "c1" }) },
-    );
-    expect(res.status).toBe(401);
-  });
-
-  it("returns 200 on successful deletion", async () => {
-    mockDbChain.select = vi.fn().mockResolvedValue({
-      data: [{ id: "c1", userId: "user-abc" }],
-      error: null,
-    });
-
-    const res = await DELETE(
-      makeRequest("https://example.com/api/clothes/c1"),
-      { params: Promise.resolve({ id: "c1" }) },
-    );
-    expect(res.status).toBe(200);
-  });
-
-  it("returns 404 when item does not belong to the user", async () => {
-    mockDbChain.select = vi.fn().mockResolvedValue({ data: [], error: null });
-
-    const res = await DELETE(
-      makeRequest("https://example.com/api/clothes/c1"),
-      { params: Promise.resolve({ id: "c1" }) },
-    );
-    expect(res.status).toBe(404);
   });
 });

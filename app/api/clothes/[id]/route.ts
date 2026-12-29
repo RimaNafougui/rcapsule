@@ -229,6 +229,22 @@ export async function DELETE(
     const { id } = await params;
     const supabase = getSupabaseServer();
 
+    // Verify ownership before touching the join tables: they have no userId, so
+    // deleting from them first would alter another user's outfits.
+    const { data: existing, error: fetchError } = await supabase
+      .from("Clothes")
+      .select("id")
+      .eq("id", id)
+      .eq("userId", session.user.id)
+      .single();
+
+    if (fetchError || !existing) {
+      return NextResponse.json(
+        { error: "Clothing not found or unauthorized" },
+        { status: 404 },
+      );
+    }
+
     await supabase.from("WardrobeClothes").delete().eq("clothesId", id);
     await supabase.from("OutfitClothes").delete().eq("clothesId", id);
 
