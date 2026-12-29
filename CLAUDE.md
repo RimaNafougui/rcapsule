@@ -14,7 +14,7 @@ pnpm test         # Run all Vitest tests
 pnpm vitest run tests/api/clothes.test.ts
 
 # Run tests with coverage
-pnpm vitest run --coverage
+pnpm test:coverage
 ```
 
 ## Architecture
@@ -101,7 +101,7 @@ Stateless functions that wrap external APIs and return structured interfaces —
 
 ## Testing
 
-Tests live in `tests/` mirroring the source structure. Vitest + MSW mocks external APIs (OpenAI, Anthropic, Stripe, weather). Coverage thresholds: 70% lines/functions/statements, 60% branches.
+Tests live in `tests/` mirroring the source structure. Vitest + MSW mocks external APIs (OpenAI, Anthropic, Stripe, weather). Coverage counts every file in `app/api` and `lib` (except client hooks) and is enforced in CI. Critical routes (clothes, outfits, upload, checkout, Stripe webhook) must stay at 70% lines/functions/statements and 60% branches; the rest has a lower floor that should only go up. See `vitest.config.ts`.
 
 Known pre-existing TypeScript errors — **do not fix unless explicitly asked**:
 - `components/calendar/CalendarTracker.tsx` — 3 errors (`timesWorn` possibly undefined)

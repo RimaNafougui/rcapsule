@@ -15,18 +15,28 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov", "html"],
+      // Count every server file, including ones no test imports yet.
+      include: ["app/api/**/*.ts", "lib/**/*.ts"],
       exclude: [
-        "node_modules/**",
-        ".next/**",
+        "lib/hooks/**", // client-side React hooks
         "tests/**",
         "**/*.config.*",
         "**/sentry.*.config.*",
       ],
       thresholds: {
-        lines: 70,
-        functions: 70,
-        branches: 60,
-        statements: 70,
+        // Floor for all server code. Raise it as tests are added; never lower it.
+        lines: 32,
+        functions: 29,
+        branches: 29,
+        statements: 31,
+        // Wardrobe data, uploads and payments are held to a higher bar.
+        "app/api/{clothes,outfits,upload,checkout,webhooks/stripe}/**/route.ts":
+          {
+            lines: 70,
+            functions: 70,
+            branches: 60,
+            statements: 70,
+          },
       },
     },
   },
