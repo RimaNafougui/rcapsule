@@ -157,14 +157,14 @@ Sentry spans (`Sentry.startSpan`) wrap DB-heavy handlers, tagged with attributes
 <details>
 <summary>Full dependency list (exact pins)</summary>
 
-**Data/backend** — `@supabase/supabase-js` ^2.77.0, `@upstash/redis` ^1.36.2, `@upstash/ratelimit` ^2.0.8, `swr` ^2.3.8, `zod` ^4.3.6
+**Data/backend** — `@supabase/supabase-js` ^2.77.0, `@upstash/redis` ^1.36.2, `@upstash/ratelimit` ^2.0.8, `swr` ^2.3.8, `zod` ^4.6.7
 **UI** — `@heroicons/react` ^2.2.0, full `@heroui/*` suite, `framer-motion` 11.18.2, `lucide-react` ^0.562.0, `react-icons` ^5.5.0, `styled-components` ^6.1.19, `sonner` ^2.0.7, `next-themes` 0.4.6, `tailwind-variants` 3.1.1
 **Payments** — `stripe` ^20.2.0, `@stripe/stripe-js` ^8.6.4
-**Email** — `loops` ^6.2.1, `resend` ^6.9.3, `@react-email/components` ^1.0.9
+**Email** — `loops` ^6.2.1, `resend` ^6.51.2, `@react-email/components` ^1.0.9
 **Monitoring** — `@sentry/nextjs` ^10, `@vercel/analytics` ^1.6.1, `@next/third-parties` ^16.2.1
-**Misc** — `axios` ^1.13.2, `cheerio` ^1.1.2, `date-fns` ^4.1.0, `html2canvas` ^1.4.1, `lodash` ^4.17.23, `react-easy-crop` ^5.5.6, `react-rnd` ^10.5.2, `use-places-autocomplete` ^4.0.1
-**Testing (dev)** — `vitest` ^4.0.18, `msw` ^2.12.10, `@testing-library/react` ^16.3.2, `@testing-library/jest-dom` ^6.9.1, `playwright` ^1.58.2, `vite-tsconfig-paths` ^6.1.1, `@vitejs/plugin-react` ^5.1.4
-**Tooling (dev)** — `eslint` 9.25.1 + `eslint-config-next` 16.0.7, `@typescript-eslint/*` 8.34.1, `prettier` 3.5.3, `tsx` ^4.21.0, `dotenv-cli` ^10.0.0, `autoprefixer` ^10.5.0, `postcss` 8.5.6
+**Misc** — `axios` ^1.23.0, `date-fns` ^4.1.0, `html2canvas` ^1.4.1, `lodash` ^4.17.23, `react-easy-crop` ^5.5.6, `react-rnd` ^10.5.2, `use-places-autocomplete` ^4.0.1
+**Testing (dev)** — `vitest` ^4.1.12, `msw` ^2.12.10, `@testing-library/react` ^16.3.2, `@testing-library/jest-dom` ^6.9.1, `playwright` ^1.58.2, `vite-tsconfig-paths` ^6.1.1, `@vitejs/plugin-react` ^5.1.4
+**Tooling (dev)** — `eslint` 9.25.1 + `eslint-config-next` 16.0.7, `@typescript-eslint/*` 8.79.0, `prettier` 3.5.3, `tsx` ^4.23.18, `dotenv-cli` ^10.0.0, `autoprefixer` ^10.5.0, `postcss` 8.5.35
 
 </details>
 
