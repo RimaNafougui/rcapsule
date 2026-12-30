@@ -162,9 +162,9 @@ Sentry spans (`Sentry.startSpan`) wrap DB-heavy handlers, tagged with attributes
 **Payments** — `stripe` ^20.2.0, `@stripe/stripe-js` ^8.6.4
 **Email** — `loops` ^6.2.1, `resend` ^6.9.3, `@react-email/components` ^1.0.9
 **Monitoring** — `@sentry/nextjs` ^10, `@vercel/analytics` ^1.6.1, `@next/third-parties` ^16.2.1
-**Misc** — `axios` ^1.13.2, `cheerio` ^1.1.2, `date-fns` ^4.1.0, `html2canvas` ^1.4.1, `lodash` ^4.17.23, `react-easy-crop` ^5.5.6, `react-rnd` ^10.5.2, `use-places-autocomplete` ^4.0.1
+**Misc** — `axios` ^1.23.0, `cheerio` ^1.1.2, `date-fns` ^4.1.0, `html2canvas` ^1.4.1, `lodash` ^4.17.23, `react-easy-crop` ^5.5.6, `react-rnd` ^10.5.2, `use-places-autocomplete` ^4.0.1
 **Testing (dev)** — `vitest` ^4.0.18, `msw` ^2.12.10, `@testing-library/react` ^16.3.2, `@testing-library/jest-dom` ^6.9.1, `playwright` ^1.58.2, `vite-tsconfig-paths` ^6.1.1, `@vitejs/plugin-react` ^5.1.4
-**Tooling (dev)** — `eslint` 9.25.1 + `eslint-config-next` 16.0.7, `@typescript-eslint/*` 8.34.1, `prettier` 3.5.3, `tsx` ^4.21.0, `dotenv-cli` ^10.0.0, `autoprefixer` ^10.5.0, `postcss` 8.5.6
+**Tooling (dev)** — `eslint` 9.25.1 + `eslint-config-next` 16.0.7, `@typescript-eslint/*` 8.79.0, `prettier` 3.5.3, `tsx` ^4.23.18, `dotenv-cli` ^10.0.0, `autoprefixer` ^10.5.0, `postcss` 8.5.35
 
 </details>
 
