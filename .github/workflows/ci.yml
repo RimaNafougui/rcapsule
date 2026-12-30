@@ -47,8 +47,8 @@ jobs:
         run: pnpm tsc --noEmit
 
       # ── Test ─────────────────────────────────────────────────────────────
-      - name: Test
-        run: pnpm test
+      - name: Test with coverage thresholds
+        run: pnpm test:coverage
         env:
           # Tests run without real secrets — MSW intercepts all external calls
           OPENWEATHER_API_KEY: test-key

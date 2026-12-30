@@ -46,6 +46,15 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://rcapsule.com");
 });
 
+// Never contact the real email provider, whatever keys the machine has set.
+const { syncContact } = vi.hoisted(() => ({ syncContact: vi.fn() }));
+
+vi.mock("@/lib/email/loops", () => ({ syncContact }));
+
+beforeEach(() => {
+  syncContact.mockReset().mockResolvedValue(undefined);
+});
+
 describe("POST /api/auth/signup", () => {
   describe("input validation", () => {
     it("returns 400 when email is missing", async () => {
@@ -134,6 +143,29 @@ describe("POST /api/auth/signup", () => {
       const body = await res.json() as { user: { username: string; email: string } };
       expect(body.user.username).toBe("newuser");
       expect(body.user.email).toBe("test@test.com");
+      expect(syncContact).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "new-id", planTier: "free" }),
+      );
+    });
+
+    it("still creates the account when the email provider fails", async () => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      syncContact.mockRejectedValue(new Error("provider down"));
+      mockFrom
+        .mockReturnValueOnce(makeChain(null, { code: "PGRST116" }))
+        .mockReturnValueOnce(makeChain({ id: "new-id" }))
+        .mockReturnValueOnce(makeChain(null));
+      mockSignUp.mockResolvedValue({
+        data: { user: { id: "new-id", email: "test@test.com" } },
+        error: null,
+      });
+
+      const res = await POST(makeRequest({ email: "test@test.com", password: "Passw0rd!", username: "newuser" }));
+
+      expect(res.status).toBe(201);
+      await vi.waitFor(() => expect(logged).toHaveBeenCalled());
+      logged.mockRestore();
     });
   });
 });
