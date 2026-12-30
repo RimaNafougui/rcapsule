@@ -46,16 +46,12 @@ function LoginFormContent() {
           setError(
             "Please check your email to verify your account before logging in.",
           );
-        } else if (result.code === "UserNotFound") {
-          const isEmail = identifier.includes("@");
-
+        } else if (result.code === "InvalidLogin") {
+          setError("Incorrect email, username or password.");
+        } else if (result.code === "TooManyAttempts") {
           setError(
-            isEmail
-              ? "No account found with that email address."
-              : "No account found with that username.",
+            "Too many login attempts. Please wait 15 minutes and try again.",
           );
-        } else if (result.code === "WrongPassword") {
-          setError("Incorrect password. Please try again.");
         } else {
           setError("Something went wrong. Please try again.");
         }

@@ -25,6 +25,27 @@ export function authLimiter() {
 }
 
 /**
+ * Password login, per IP: slows one machine trying many accounts.
+ * 10 attempts per 10 minutes.
+ */
+let _loginIpLimiter: Ratelimit | null = null;
+
+export function loginIpLimiter() {
+  return (_loginIpLimiter ??= makeLimiter(10, 600));
+}
+
+/**
+ * Password login, per account: slows many machines trying one account.
+ * Looser than the IP limit, because anyone can use it up for someone else.
+ * 20 attempts per 15 minutes.
+ */
+let _loginAccountLimiter: Ratelimit | null = null;
+
+export function loginAccountLimiter() {
+  return (_loginAccountLimiter ??= makeLimiter(20, 900));
+}
+
+/**
  * General authenticated API routes.
  * 60 requests per user per minute.
  */

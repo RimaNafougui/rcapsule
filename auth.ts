@@ -1,28 +1,17 @@
-import NextAuth, { CredentialsSignin } from "next-auth";
+import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import { createClient } from "@supabase/supabase-js";
 
 import { asUserId } from "@/types/branded";
+import { authorizeCredentials } from "@/lib/auth/credentials";
 import { syncContact } from "@/lib/email/loops";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
 );
-
-class EmailNotVerifiedError extends CredentialsSignin {
-  code = "EmailNotVerified";
-}
-
-class UserNotFoundError extends CredentialsSignin {
-  code = "UserNotFound";
-}
-
-class WrongPasswordError extends CredentialsSignin {
-  code = "WrongPassword";
-}
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
@@ -40,104 +29,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
         identifier: { label: "Email or Username", type: "text" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
-        if (!credentials?.identifier || !credentials?.password) {
-          return null;
-        }
-
-        const identifier = credentials.identifier as string;
-        const password = credentials.password as string;
-
-        try {
-          // Determine if identifier is an email or username
-          const isEmail = identifier.includes("@");
-          let email: string;
-
-          if (isEmail) {
-            // Check if the email exists in our User table
-            const { data: userByEmail } = await supabase
-              .from("User")
-              .select("email")
-              .eq("email", identifier)
-              .single();
-
-            if (!userByEmail) {
-              throw new UserNotFoundError();
-            }
-
-            email = identifier;
-          } else {
-            // Look up email by username (case-insensitive)
-            const { data: userByUsername } = await supabase
-              .from("User")
-              .select("email")
-              .ilike("username", identifier)
-              .single();
-
-            if (!userByUsername) {
-              throw new UserNotFoundError();
-            }
-
-            email = userByUsername.email;
-          }
-
-          // Attempt sign-in with Supabase Auth
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-          });
-
-          if (error) {
-            if (error.message.includes("Email not confirmed")) {
-              throw new EmailNotVerifiedError();
-            }
-            // Invalid credentials = wrong password (user exists but password is wrong)
-            if (
-              error.message.includes("Invalid login credentials") ||
-              error.message.includes("invalid_credentials")
-            ) {
-              throw new WrongPasswordError();
-            }
-
-            return null;
-          }
-
-          if (!data.user) return null;
-
-          const { data: existingUser } = await supabase
-            .from("User")
-            .select("id, email, name, image")
-            .eq("email", data.user.email!)
-            .single();
-
-          if (existingUser) {
-            return {
-              id: existingUser.id,
-              email: existingUser.email,
-              name: existingUser.name,
-              image: existingUser.image,
-            };
-          }
-
-          return {
-            id: data.user.id,
-            email: data.user.email!,
-            name: data.user.user_metadata?.name || null,
-            image: data.user.user_metadata?.image || null,
-          };
-        } catch (error) {
-          if (
-            error instanceof EmailNotVerifiedError ||
-            error instanceof UserNotFoundError ||
-            error instanceof WrongPasswordError
-          ) {
-            throw error;
-          }
-          console.error("Authorization error:", error);
-
-          return null;
-        }
-      },
+      authorize: authorizeCredentials,
     }),
   ],
   callbacks: {

@@ -25,6 +25,7 @@ export function createFakeSupabase(tables: Record<string, Row[]> = {}) {
     private sort: { column: string; ascending: boolean } | null = null;
     private window: [number, number] | null = null;
     private one = false;
+    private optional = false;
 
     constructor(private table: string) {}
 
@@ -53,6 +54,33 @@ export function createFakeSupabase(tables: Record<string, Row[]> = {}) {
 
       return this;
     }
+    /** Supports only simple "column.eq.value,column.eq.value" expressions. */
+    or(expression: string) {
+      const options = expression.split(",").map((part) => part.split(".eq."));
+
+      this.filters.push((row) =>
+        options.some(([column, value]) => String(row[column]) === value),
+      );
+
+      return this;
+    }
+    /** Case-insensitive match; supports the "_" and "%" wildcards. */
+    ilike(column: string, pattern: string) {
+      const source = pattern.replace(
+        /\\(.)|([_%])|([^\w\s])/g,
+        (_m, escaped, wildcard, symbol) =>
+          wildcard
+            ? wildcard === "%"
+              ? ".*"
+              : "."
+            : (escaped ?? `\\${symbol}`),
+      );
+      const regex = new RegExp(`^${source}$`, "i");
+
+      this.filters.push((row) => regex.test(String(row[column] ?? "")));
+
+      return this;
+    }
     order(column: string, options: { ascending?: boolean } = {}) {
       this.sort = { column, ascending: options.ascending ?? true };
 
@@ -65,6 +93,12 @@ export function createFakeSupabase(tables: Record<string, Row[]> = {}) {
     }
     single() {
       this.one = true;
+
+      return this;
+    }
+    maybeSingle() {
+      this.one = true;
+      this.optional = true;
 
       return this;
     }
@@ -113,6 +147,9 @@ export function createFakeSupabase(tables: Record<string, Row[]> = {}) {
       }
       if (this.window) {
         result = result.slice(this.window[0], this.window[1] + 1);
+      }
+      if (this.optional && result.length === 0) {
+        return { data: null, error: null };
       }
       if (this.one) {
         return result.length === 1
