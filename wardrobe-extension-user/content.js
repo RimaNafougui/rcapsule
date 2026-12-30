@@ -1,6 +1,6 @@
 // ============================================================================
 // RCAPSULE — Floating Wardrobe Import Panel (Content Script)
-// Injected into every page. Panel is created on first toggle, then reused.
+// Injected when the user opens the panel on a page, then reused there.
 // Uses Shadow DOM so the extension's CSS is fully isolated from the page.
 // ============================================================================
 
@@ -174,8 +174,13 @@
       } catch { return []; }
     },
 
-    async clearOffline() {
-      try { await chrome.storage.local.remove(this.KEYS.OFFLINE); } catch {}
+    async removeOffline(id) {
+      try {
+        const queue = await this.getOffline();
+        await chrome.storage.local.set({
+          [this.KEYS.OFFLINE]: queue.filter((item) => item.id !== id),
+        });
+      } catch {}
     },
   };
 
@@ -502,7 +507,7 @@
         <span class="logo">Rcapsule / Import</span>
         <div class="header-right">
           <span id="offlineBadge" style="display:none">Offline</span>
-          <span class="version">v1.1</span>
+          <span class="version">v${chrome.runtime.getManifest().version}</span>
           <button id="closeBtn" title="Close panel">✕</button>
         </div>
       </div>
@@ -905,10 +910,11 @@
     for (const item of queue) {
       try {
         const result = await chrome.runtime.sendMessage({ action: 'API_IMPORT', data: item.data });
+        // Keep this item and the rest for the next try (e.g. logged out).
         if (!result.ok) break;
+        await Store.removeOffline(item.id);
       } catch { break; }
     }
-    await Store.clearOffline();
   }
 
   // ── Online/offline monitor ────────────────────────────────────────────────────
@@ -928,14 +934,19 @@
 
   function togglePanel() {
     if (!host) {
-      createPanel();
-      visible = true;
+      showPanel();
       // Auto-scan if this looks like a product page
       if (isProductPage()) setTimeout(scanPage, 100);
     } else {
       visible = !visible;
       host.style.display = visible ? 'block' : 'none';
     }
+  }
+
+  function showPanel() {
+    if (!host) createPanel();
+    visible = true;
+    host.style.display = 'block';
   }
 
   // ── Product data extraction ───────────────────────────────────────────────────
@@ -1307,7 +1318,7 @@
 
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.action === 'TOGGLE_PANEL') togglePanel();
-    if (msg.action === 'SCAN_PAGE'   ) { if (!visible) togglePanel(); scanPage(); }
+    if (msg.action === 'SCAN_PAGE'   ) { showPanel(); resetToScanView(); scanPage(); }
   });
 
 })();

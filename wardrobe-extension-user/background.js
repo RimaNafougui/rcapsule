@@ -9,18 +9,18 @@
 
 // ── Toggle panel on icon click ──────────────────────────────────────────────
 
-async function sendToggle(tabId) {
+// The panel script is only added to a page when the user opens it there.
+async function sendToPanel(tabId, action) {
   try {
-    await chrome.tabs.sendMessage(tabId, { action: 'TOGGLE_PANEL' });
+    await chrome.tabs.sendMessage(tabId, { action });
   } catch {
-    // Content script not yet injected (e.g. on a new tab / chrome:// page).
-    // Inject it first, then toggle.
+    // Not on this page yet: inject it first, then send the message.
     try {
       await chrome.scripting.executeScript({
         target: { tabId },
         files: ['content.js'],
       });
-      await chrome.tabs.sendMessage(tabId, { action: 'TOGGLE_PANEL' });
+      await chrome.tabs.sendMessage(tabId, { action });
     } catch (err) {
       console.warn('Rcapsule: could not inject panel on this page.', err.message);
     }
@@ -28,15 +28,14 @@ async function sendToggle(tabId) {
 }
 
 chrome.action.onClicked.addListener((tab) => {
-  sendToggle(tab.id);
+  sendToPanel(tab.id, 'TOGGLE_PANEL');
 });
 
 // ── Keyboard shortcuts ───────────────────────────────────────────────────────
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
-  if (command === 'toggle-panel' || command === 'scan-page') {
-    sendToggle(tab.id);
-  }
+  if (command === 'toggle-panel') sendToPanel(tab.id, 'TOGGLE_PANEL');
+  if (command === 'scan-page') sendToPanel(tab.id, 'SCAN_PAGE');
 });
 
 // ── API relay ────────────────────────────────────────────────────────────────
@@ -75,5 +74,5 @@ self.addEventListener('offline', () => {
 // ── Lifecycle ────────────────────────────────────────────────────────────────
 
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('Rcapsule Wardrobe Import installed (v1.1)');
+  console.log(`Rcapsule Wardrobe Import installed (v${chrome.runtime.getManifest().version})`);
 });

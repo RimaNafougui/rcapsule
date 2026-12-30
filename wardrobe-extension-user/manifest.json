@@ -1,14 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Rcapsule — Wardrobe Import",
-  "version": "1.2",
-  "description": "Import fashion items to your Rcapsule wardrobe",
+  "version": "1.3",
+  "description": "Save clothes from online stores to your Rcapsule wardrobe in a few clicks.",
   "permissions": ["activeTab", "scripting", "storage"],
-  "host_permissions": [
-    "http://localhost:3000/*",
-    "https://closetwardrobe.vercel.app/*",
-    "https://rcapsule.com/*"
-  ],
+  "host_permissions": ["https://rcapsule.com/*"],
   "action": {
     "default_icon": {
       "16": "icon16.png",
@@ -35,13 +31,6 @@
   "background": {
     "service_worker": "background.js"
   },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
-      "run_at": "document_idle"
-    }
-  ],
   "icons": {
     "16": "icon16.png",
     "48": "icon48.png",
