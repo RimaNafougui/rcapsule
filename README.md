@@ -89,13 +89,14 @@ A full-stack wardrobe management and fashion community platform. Catalogue your 
 | `u/[username]` | Public profile pages (server-rendered, no auth required) |
 
 **Middleware** (`proxy.ts`) — a NextAuth-wrapped edge middleware:
-- Protected routes (require a session, else redirect to `/login?callbackUrl=<path>`): `/profile`, `/closet`, `/settings`, `/outfits`, `/wishlist`, `/collections`, `/studio`
+- Protected routes (require a session, else redirect to `/login?callbackUrl=<path>`): `/profile`, `/closet`, `/settings`, `/outfits`, `/wishlist`, `/collections`, `/studio`, `/calendar`
 - Guest-only routes (logged-in users are redirected to `/closet`): `/login`, `/signup`, `/forgot-password`, `/update-password`
 - `/discover` and `/notifications` render client-side auth checks rather than middleware redirects
 
 **Auth** (`auth.ts`) — NextAuth v5 (beta), JWT session strategy:
 - Providers: Google OAuth, GitHub OAuth, and a Credentials provider (email-or-username + password verified against Supabase Auth's `signInWithPassword`)
-- Custom `CredentialsSignin` subclasses surface specific failure reasons to the client: `EmailNotVerifiedError`, `UserNotFoundError`, `WrongPasswordError`
+- Custom `CredentialsSignin` subclasses tell the client why sign-in failed: `EmailNotVerifiedError`, `InvalidLoginError`, `TooManyAttemptsError`. Unknown accounts and wrong passwords share `InvalidLoginError`, so the login form can't be used to find out who has an account
+- Password attempts are limited per IP and per account (see [Rate Limiting](#rate-limiting))
 - OAuth sign-in upserts both `User` and `Account` rows (`onConflict: "provider,providerAccountId"`) and fires a fire-and-forget Loops contact sync
 - The `jwt` callback copies identity claims on first sign-in, resyncs name/image on `trigger === "update"`, and **lazy-loads `role` from the database exactly once per session** — only when `token.role === undefined` — to avoid a DB round-trip on every request
 - The `session` callback casts the user id through `asUserId` (see [branded types](#data-model)) before it ever reaches application code
@@ -136,20 +137,20 @@ Sentry spans (`Sentry.startSpan`) wrap DB-heavy handlers, tagged with attributes
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 16.1.6 (App Router), React 19.2.1, TypeScript 5.6.3 (strict) |
+| Framework | Next.js 16.5 (App Router), React 19.2, TypeScript 5.6 (strict) |
 | Styling | Tailwind CSS 4.1.11, HeroUI (`@heroui/react` 2.8.5 + per-component packages), Framer Motion 11, Cormorant Garamond |
 | Database | PostgreSQL via `@supabase/supabase-js` 2.77 |
-| Auth | `next-auth` 5.0.0-beta.29 — Google, GitHub, Credentials |
+| Auth | `next-auth` 5.0.0-beta.32 — Google, GitHub, Credentials |
 | Cache / Rate-limit | `@upstash/redis` 1.36 + `@upstash/ratelimit` 2.0 (HTTP, serverless-safe) |
 | Payments | `stripe` 20.2 + `@stripe/stripe-js` 8.6 — Checkout + Webhooks |
 | AI | Raw `fetch` against OpenAI (`gpt-4o-mini`) and Anthropic (`claude-3-haiku-20240307`) REST APIs — no vendor SDK |
-| Image Processing | `@aws-sdk/client-lambda` 3.1016 (background removal, premium) |
+| Image Processing | `@aws-sdk/client-lambda` 3 (background removal, premium) |
 | Weather | OpenWeatherMap OneCall v3, with a verified automatic fallback to the free v2.5 endpoint |
 | File Storage | Supabase Storage (`wardrobe-images` bucket) |
-| Email | Loops (`loops` 6.2, transactional templates) + Resend 6.9 / React Email 1.0 |
-| Monitoring | `@sentry/nextjs` 10, `@vercel/analytics` 1.6, `@next/third-parties` 16.2 (GA) |
+| Email | Loops (`loops` 6.2, transactional templates) + Resend 6 / React Email 1 |
+| Monitoring | `@sentry/nextjs` 10, `@vercel/analytics` 1.6, `@next/third-parties` 16.5 (GA) |
 | Testing | Vitest 4.1 + MSW 2.12 + Testing Library 16.3; Playwright 1.58 is installed but no e2e specs exist yet |
-| Validation | Zod 4.3 |
+| Validation | Zod 4 |
 | Data fetching | SWR 2.3 |
 | Package Manager | pnpm |
 | Deployment | Vercel |
@@ -161,10 +162,10 @@ Sentry spans (`Sentry.startSpan`) wrap DB-heavy handlers, tagged with attributes
 **UI** — `@heroicons/react` ^2.2.0, full `@heroui/*` suite, `framer-motion` 11.18.2, `lucide-react` ^0.562.0, `react-icons` ^5.5.0, `styled-components` ^6.1.19, `sonner` ^2.0.7, `next-themes` 0.4.6, `tailwind-variants` 3.1.1
 **Payments** — `stripe` ^20.2.0, `@stripe/stripe-js` ^8.6.4
 **Email** — `loops` ^6.2.1, `resend` ^6.51.2, `@react-email/components` ^1.0.9
-**Monitoring** — `@sentry/nextjs` ^10, `@vercel/analytics` ^1.6.1, `@next/third-parties` ^16.2.1
+**Monitoring** — `@sentry/nextjs` ^10.78.3, `@vercel/analytics` ^1.6.1, `@next/third-parties` ^16.5.3
 **Misc** — `axios` ^1.23.0, `date-fns` ^4.1.0, `html2canvas` ^1.4.1, `lodash` ^4.17.23, `react-easy-crop` ^5.5.6, `react-rnd` ^10.5.2, `use-places-autocomplete` ^4.0.1
 **Testing (dev)** — `vitest` ^4.1.12, `msw` ^2.12.10, `@testing-library/react` ^16.3.2, `@testing-library/jest-dom` ^6.9.1, `playwright` ^1.58.2, `vite-tsconfig-paths` ^6.1.1, `@vitejs/plugin-react` ^5.1.4
-**Tooling (dev)** — `eslint` 9.25.1 + `eslint-config-next` 16.0.7, `@typescript-eslint/*` 8.79.0, `prettier` 3.5.3, `tsx` ^4.23.18, `dotenv-cli` ^10.0.0, `autoprefixer` ^10.5.0, `postcss` 8.5.35
+**Tooling (dev)** — `eslint` 9.25.1 + `eslint-config-next` 16.5.3, `@typescript-eslint/*` 8.79.0, `prettier` 3.5.3, `tsx` ^4.23.18, `dotenv-cli` ^10.0.0, `autoprefixer` ^10.5.0, `postcss` 8.5.35
 
 </details>
 
@@ -192,11 +193,11 @@ rcapsule/
 │   ├── u/[username]/               # Public profiles + outfit detail pages
 │   ├── actions/                    # Server actions
 │   ├── auth/callback/              # OAuth callback handler
-│   ├── api/                        # 60 route.ts handlers across ~35 feature folders (see API Reference)
+│   ├── api/                        # Route handlers, grouped by feature (see API Reference)
 │   ├── robots.ts / sitemap.ts      # Dynamic SEO files
 │   ├── opengraph-image.tsx         # Edge-rendered OG image (next/og)
 │   └── not-found.tsx / error.tsx / global-error.tsx
-├── components/                    # 54 files
+├── components/
 │   ├── layout/                        # Navbar, Footer, LandingPage, page loader
 │   ├── ui/                            # Shared primitives (logo, theme switch, badges…)
 │   ├── auth/                          # Auth forms
@@ -211,7 +212,8 @@ rcapsule/
 │   ├── settings/                      # Location input, settings panels
 │   ├── weather/                       # Weather widget
 │   └── error/                         # Error boundary UI
-├── lib/                           # 32 files
+├── lib/
+│   ├── auth/                          # Password login checks
 │   ├── config/                        # Site config, fonts, nav items
 │   ├── contexts/                      # UserContext
 │   ├── hooks/ (+collage)              # useAnalytics, useCountUp, collage-specific hooks
@@ -229,7 +231,7 @@ rcapsule/
 │   └── next-auth.d.ts                 # NextAuth session/JWT type augmentation
 ├── styles/                        # globals.css — design tokens, shared component classes
 ├── public/                        # Static assets
-├── tests/                         # 14 Vitest suites, 137 tests (api/, lib/, services/, mocks/)
+├── tests/                         # Vitest suites (api/, lib/, services/), MSW mocks, helpers
 ├── wardrobe-extension/             # Chrome extension — admin/bulk-import build (Manifest V3)
 ├── wardrobe-extension-user/        # Chrome extension — end-user single-import build
 └── .github/workflows/ci.yml       # Lint · Typecheck · Test · Build pipeline
@@ -285,16 +287,18 @@ Keys are version-suffixed (`v1`) — bumping the suffix is the global invalidati
 
 ## Rate Limiting
 
-Four Upstash sliding-window tiers, defined in `lib/ratelimit.ts`:
+Upstash sliding-window limits, defined in `lib/ratelimit.ts`:
 
 | Tier | Limit |
 |---|---|
 | `auth` | 5 requests / 10 min |
+| `loginIp` | 10 password attempts / 10 min per IP |
+| `loginAccount` | 20 password attempts / 15 min per account |
 | `api` | 60 requests / 60s |
 | `heavy` | 10 requests / 60s (AI/image-processing routes) |
 | `public` | 30 requests / 60s |
 
-`getIdentifier()` resolves `user:{id}` when a session exists, otherwise `ip:{ip}` from the first entry of `x-forwarded-for`. A limited request receives a `429` with `Retry-After` and `X-RateLimit-Reset` headers.
+`getIdentifier()` resolves `user:{id}` when a session exists, otherwise `ip:{ip}` from the first entry of `x-forwarded-for`. A limited request receives a `429` with `Retry-After` and `X-RateLimit-Reset` headers. If Redis is unavailable, password login still works and the error is logged.
 
 ## Security
 
@@ -302,6 +306,8 @@ Four Upstash sliding-window tiers, defined in `lib/ratelimit.ts`:
 - **Content Security Policy**: `default-src 'self'`; script sources scoped to self + Stripe, Sentry, Google Maps/Analytics/Tag Manager, and Vercel Scripts (`unsafe-eval` only outside production); `connect-src` scoped to Supabase, Stripe, Sentry, Google Maps/Analytics; `frame-src` limited to `js.stripe.com`; `object-src 'none'`
 - **SSRF hardening** — the URL-based background-removal flow validates target URLs are HTTPS and rejects private/loopback IP ranges before fetching
 - **Ownership checks** — every mutation re-verifies the resource belongs to `session.user.id` before writing; branded IDs prevent an unverified string from silently entering a query as a trusted identifier
+- **Private user data** — the public Supabase key can't read other users' rows in `User` or write to the table; public profile data comes from the app server or the `public_profiles` view, which has no private columns
+- **Price privacy** — item prices are left out of public looks and collections unless the owner shares them
 - **Monitoring** — Sentry captures both server and client errors; CI builds with a real (test) Sentry auth token so source maps upload correctly
 
 ## AI & Weather Services
@@ -323,12 +329,14 @@ Two Manifest V3 builds ship from this repo:
 
 | | `wardrobe-extension/` (admin) | `wardrobe-extension-user/` |
 |---|---|---|
-| Version | 1.1 | 1.2 |
+| Version | 1.1 | 1.3 |
 | Permissions | `activeTab`, `scripting`, `storage`, `tabs` | `activeTab`, `scripting`, `storage` |
 | Import mode | Single item + bulk import (`/api/extension/bulk-import`) | Single item import only (`/api/extension/import`) |
-| Retailer selectors | Explicit Aritzia host permission + broader site coverage | Same target sites, single-import path only |
+| Runs on | Every page | Only pages where the user opens the panel |
+| Host access | `rcapsule.com`, `closetwardrobe.vercel.app`, `localhost:3000`, `aritzia.com` | `rcapsule.com` |
+| Retailer selectors | Retailer-specific rules with generic fallbacks | Same approach, single-import path only |
 
-Both target `localhost:3000`, `closetwardrobe.vercel.app`, and `rcapsule.com`. Install instructions live on the `/extension` marketing page.
+The user build is on the [Chrome Web Store](https://chromewebstore.google.com/detail/hcakhbfdhndjcihacgbfiflkmlffknbp). Install instructions live on the `/extension` marketing page.
 
 ## Testing
 
@@ -336,29 +344,24 @@ Both target `localhost:3000`, `closetwardrobe.vercel.app`, and `rcapsule.com`. I
 
 ```bash
 pnpm test                  # run all tests
-pnpm vitest --coverage     # run with coverage report
+pnpm test:coverage         # run with coverage report and thresholds
 ```
 
-**137 tests** across 14 suites — all passing.
+| Area | What the tests cover |
+|---|---|
+| Wardrobe (`clothes`, `clothes-id`, `outfits`, `upload`) | CRUD, auth guards, ownership checks, validation, DB errors |
+| Payments (`checkout`, `stripe-webhook`) | Checkout session creation, webhook handling |
+| Accounts (`signup`, `lib/auth/credentials`) | Input validation, duplicate checks, password login and attempt limits |
+| Privacy (`public-prices`) | Prices hidden on public pages unless shared |
+| Catalogue (`catalogue`) | Listing, cache headers, pagination, search suggestions |
+| Admin (`admin/*`, `lib/admin`) | Role guards, users, catalogue, reports, broadcast, stats |
+| Services (`ai-recommendations`, `weather`) | OpenAI/Anthropic responses, error recovery, weather fallback |
+| Infrastructure (`redis`, `ratelimit`) | Cache helpers, TTLs, 429 responses |
 
-| Suite | Tests | Coverage |
-|---|---:|---|
-| `tests/api/admin/catalogue.test.ts` | 19 | Admin catalogue CRUD, auth/role guards, validation |
-| `tests/api/admin/users.test.ts` | 16 | User search, role changes, moderation actions, guards |
-| `tests/api/signup.test.ts` | 11 | Input validation, username rules, duplicate checks |
-| `tests/api/admin/reports.test.ts` | 12 | Report listing, resolution, admin guards |
-| `tests/api/clothes.test.ts` | 10 | CRUD, auth guards, ownership verification, DB errors |
-| `tests/services/ai-recommendations.test.ts` | 10 | Recommendation structure, multi-provider (OpenAI/Anthropic), error recovery |
-| `tests/services/weather.test.ts` | 10 | Weather context, temp rounding, API fallback |
-| `tests/lib/redis.test.ts` | 10 | Cache get/set/delete, TTL, multi-key delete, error resilience |
-| `tests/lib/ratelimit.test.ts` | 9 | Identifier extraction, 429 responses, Retry-After headers |
-| `tests/api/admin/broadcast.test.ts` | 8 | Broadcast send, validation, auth/role guards |
-| `tests/api/catalogue.test.ts` | 6 | Listing, cache headers, pagination, search suggestions |
-| `tests/api/checkout.test.ts` | 6 | Auth, billing cycle, Stripe session creation |
-| `tests/lib/admin.test.ts` | 5 | `requireAdmin()` auth/role checks |
-| `tests/api/admin/stats.test.ts` | 5 | Stats aggregation, auth/role guards |
+Coverage counts every file in `app/api` and `lib` (except client hooks), including files no test imports. CI enforces two levels, set in `vitest.config.ts`:
 
-Coverage thresholds enforced: **70% lines/functions/statements**, **60% branches**.
+- **Clothes, outfits, uploads, checkout and the Stripe webhook:** 70% lines/functions/statements, 60% branches
+- **All server code:** a lower floor that is raised as tests are added
 
 ## CI/CD
 
@@ -368,7 +371,7 @@ Coverage thresholds enforced: **70% lines/functions/statements**, **60% branches
 pnpm install --frozen-lockfile
   → pnpm lint
   → pnpm tsc --noEmit
-  → pnpm test        (MSW mocks all external calls; fake env vars)
+  → pnpm test:coverage  (MSW mocks all external calls; fake env vars)
   → pnpm build        (broader fake env set incl. Stripe/Sentry so the build doesn't fail on missing config)
 ```
 
@@ -382,9 +385,10 @@ See `.env.example` for the full list. Key groups:
 - **Stripe** — `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`
 - **Sentry** — `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN`
 - **Redis** — `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
-- **AI / External** — `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENWEATHER_API_KEY`, `AWS_LAMBDA_ENDPOINT`, `AWS_LAMBDA_API_KEY`
+- **AI / External** — `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENWEATHER_API_KEY`, `AWS_LAMBDA_ENDPOINT`, `AWS_LAMBDA_FUNCTION_NAME`, `AWS_REGION`
 - **Browser Extension** — `ALLOWED_EXTENSION_ORIGIN`
 - **Google Analytics** — `NEXT_PUBLIC_GA_ID`
+- **Resend Email** — `RESEND_API_KEY`, `RESEND_AUDIENCE_ID`
 - **Loops Email** — `LOOPS_API_KEY` + 10 named template IDs, `SUPABASE_HOOK_SECRET`
 
 ## Deployment
