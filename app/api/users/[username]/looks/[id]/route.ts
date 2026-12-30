@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getSupabaseServer } from "@/lib/supabase-server";
 import { auth } from "@/auth";
+import { hidePrice } from "@/lib/utils/privacy";
 import {
   publicLimiter,
   getIdentifier,
@@ -26,7 +27,7 @@ export async function GET(
     const { data: user, error: userError } = await supabase
       .from("User")
       .select(
-        "id, username, name, image, bio, followerCount, isVerified, profilePublic",
+        "id, username, name, image, bio, followerCount, isVerified, profilePublic, showItemPrices",
       )
       .eq("username", username)
       .single();
@@ -84,6 +85,8 @@ export async function GET(
       return NextResponse.json({ error: "Outfit is private" }, { status: 404 });
     }
 
+    const canSeePrices = isOwnProfile || user.showItemPrices === true;
+
     // Increment view count (fire and forget)
     supabase
       .from("Outfit")
@@ -128,6 +131,13 @@ export async function GET(
     return NextResponse.json({
       outfit: {
         ...outfit,
+        clothes: (outfit.clothes || []).map((entry: any) => ({
+          ...entry,
+          clothes:
+            entry.clothes && !canSeePrices
+              ? hidePrice(entry.clothes)
+              : entry.clothes,
+        })),
         viewCount: (outfit.viewCount || 0) + 1,
       },
       author: {
