@@ -64,7 +64,6 @@
     "@upstash/redis": "^1.36.2",
     "@vercel/analytics": "^1.6.1",
     "axios": "^1.23.0",
-    "cheerio": "^1.1.2",
     "clsx": "2.1.1",
     "date-fns": "^4.1.0",
     "framer-motion": "11.18.2",
