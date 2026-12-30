@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getSupabaseServer } from "@/lib/supabase-server";
 import { auth } from "@/auth";
+import { hidePrice } from "@/lib/utils/privacy";
 
 export async function GET(
   req: Request,
@@ -15,7 +16,7 @@ export async function GET(
     // Get user by username
     const { data: user, error: userError } = await supabase
       .from("User")
-      .select("id, username, name, image, profilePublic")
+      .select("id, username, name, image, profilePublic, showItemPrices")
       .eq("username", username)
       .single();
 
@@ -97,12 +98,14 @@ export async function GET(
       console.error("Error fetching clothes:", clothesError);
     }
 
+    const canSeePrices = isOwnCollection || user.showItemPrices === true;
+
     const clothes = (wardrobeClothes || [])
       .map((wc: any) => {
         if (!wc.clothes) return null;
 
         return {
-          ...wc.clothes,
+          ...(canSeePrices ? wc.clothes : hidePrice(wc.clothes)),
           addedToWardrobeAt: wc.addedAt,
           wardrobeNotes: wc.notes,
         };
