@@ -45,7 +45,7 @@ interface ClothingItem {
   imageUrl?: string;
   colors: string[];
   price?: number;
-  lastWornAt?: string;
+  lastwornat?: string;
 }
 
 interface Wardrobe {
@@ -198,12 +198,12 @@ function CreateOutfitPage() {
         const recent = clothes
           .filter(
             (c: ClothingItem) =>
-              c.lastWornAt && new Date(c.lastWornAt) > thirtyDaysAgo,
+              c.lastwornat && new Date(c.lastwornat) > thirtyDaysAgo,
           )
           .sort(
             (a: ClothingItem, b: ClothingItem) =>
-              new Date(b.lastWornAt!).getTime() -
-              new Date(a.lastWornAt!).getTime(),
+              new Date(b.lastwornat!).getTime() -
+              new Date(a.lastwornat!).getTime(),
           )
           .slice(0, 8);
 

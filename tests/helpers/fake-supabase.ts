@@ -54,6 +54,11 @@ export function createFakeSupabase(tables: Record<string, Row[]> = {}) {
 
       return this;
     }
+    in(column: string, values: unknown[]) {
+      this.filters.push((row) => values.includes(row[column]));
+
+      return this;
+    }
     /** Supports only simple "column.eq.value,column.eq.value" expressions. */
     or(expression: string) {
       const options = expression.split(",").map((part) => part.split(".eq."));
@@ -90,6 +95,9 @@ export function createFakeSupabase(tables: Record<string, Row[]> = {}) {
       this.window = [from, to];
 
       return this;
+    }
+    limit(count: number) {
+      return this.range(0, count - 1);
     }
     single() {
       this.one = true;

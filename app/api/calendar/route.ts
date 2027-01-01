@@ -4,91 +4,27 @@ import { getSupabaseServer } from "@/lib/supabase-server";
 import { auth } from "@/auth";
 import { getErrorMessage } from "@/lib/utils/error";
 import { apiLimiter, rateLimitResponse } from "@/lib/ratelimit";
+import { refreshWearStats } from "@/lib/services/wear-stats";
 
-// FIXED: Count distinct wornAt timestamps, not total rows
-async function updateOutfitStats(
-  supabase: any,
+async function ownsOutfit(
+  supabase: ReturnType<typeof getSupabaseServer>,
+  userId: string,
   outfitId: string,
-  metadata?: any,
 ) {
-  // Get distinct dates when this outfit was worn
-  const { data: distinctWears, error: countError } = await supabase
-    .from("WearLog")
-    .select("wornAt")
-    .eq("outfitId", outfitId)
-    .order("wornAt", { ascending: false });
+  const { data, error } = await supabase
+    .from("Outfit")
+    .select("id")
+    .eq("id", outfitId)
+    .eq("userId", userId)
+    .maybeSingle();
 
-  if (countError) {
-    /* error handled by returning partial data */
-  }
+  if (error) throw error;
 
-  // Count unique dates (not individual clothing items)
-  const uniqueDates = new Set(
-    distinctWears?.map((log: any) => log.wornAt.split("T")[0]) || [],
-  );
-  const totalWears = uniqueDates.size;
-
-  const latestWear = distinctWears?.[0]?.wornAt || null;
-
-  const updates: any = {
-    timesWorn: totalWears,
-    lastWornAt: latestWear,
-  };
-
-  if (metadata) {
-    if (metadata.weather) updates.weatherWorn = metadata.weather;
-    if (metadata.temperature)
-      updates.temperatureWorn = parseInt(metadata.temperature);
-    if (metadata.location) updates.locationWorn = metadata.location;
-  }
-
-  await supabase.from("Outfit").update(updates).eq("id", outfitId);
+  return data !== null;
 }
 
-async function updateClothesStats(supabase: any, clothesIds: string[]) {
-  for (const clothesId of clothesIds) {
-    const { data: distinctWears } = await supabase
-      .from("WearLog")
-      .select("wornAt")
-      .eq("clothesId", clothesId)
-      .order("wornAt", { ascending: false });
-
-    const uniqueDates = new Set(
-      distinctWears?.map((log: any) => log.wornAt.split("T")[0]) || [],
-    );
-
-    const totalWears = uniqueDates.size;
-    const lastWorn = distinctWears?.[0]?.wornAt || null;
-    const firstWorn = distinctWears?.[distinctWears.length - 1]?.wornAt || null;
-
-    const { error: clothesUpdateError } = await supabase
-      .from("Clothes")
-      .update({
-        timesWorn: totalWears,
-        lastWornAt: lastWorn,
-      })
-      .eq("id", clothesId);
-
-    if (clothesUpdateError) {
-      /* error handled by continuing loop */
-    }
-
-    const { error: analyticsError } = await supabase
-      .from("ClothesAnalytics")
-      .upsert({
-        clothesId,
-        userId: (await supabase.auth.getUser()).data.user?.id,
-        totalWears,
-        lastWornAt: lastWorn,
-        firstWornAt: firstWorn,
-        lastCalculatedAt: new Date().toISOString(),
-      });
-
-    if (analyticsError) {
-      /* error handled by continuing loop */
-    }
-  }
-}
+const outfitNotFound = () =>
+  NextResponse.json({ error: "Outfit not found" }, { status: 404 });
 
 export async function GET(req: Request) {
   const session = await auth();
@@ -157,10 +93,15 @@ export async function POST(req: Request) {
   const supabase = getSupabaseServer();
 
   try {
+    if (!(await ownsOutfit(supabase, session.user.id, outfitId))) {
+      return outfitNotFound();
+    }
+
     // IMPROVED: Check for duplicate logs on same date
     const { data: existingLog } = await supabase
       .from("WearLog")
       .select("id")
+      .eq("userId", session.user.id)
       .eq("outfitId", outfitId)
       .eq("wornAt", timestamp)
       .limit(1);
@@ -203,10 +144,11 @@ export async function POST(req: Request) {
     if (error) throw error;
 
     // Update both outfit and individual clothes stats
-    await Promise.all([
-      updateOutfitStats(supabase, outfitId, { weather, temperature, location }),
-      updateClothesStats(supabase, clothesIds),
-    ]);
+    await refreshWearStats(supabase, session.user.id, {
+      clothesIds,
+      outfitId,
+      outfitDetails: { weather, temperature, location },
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -246,11 +188,16 @@ export async function PUT(req: Request) {
   const supabase = getSupabaseServer();
 
   try {
+    if (!(await ownsOutfit(supabase, session.user.id, outfitId))) {
+      return outfitNotFound();
+    }
+
     // IMPROVED: Check for conflicts if changing date
     if (originalDate !== newDate) {
       const { data: existingLog } = await supabase
         .from("WearLog")
         .select("id")
+        .eq("userId", session.user.id)
         .eq("outfitId", outfitId)
         .eq("wornAt", newTimestamp)
         .limit(1);
@@ -267,6 +214,7 @@ export async function PUT(req: Request) {
     const { data: affectedLogs } = await supabase
       .from("WearLog")
       .select("clothesId")
+      .eq("userId", session.user.id)
       .eq("outfitId", outfitId)
       .eq("wornAt", oldTimestamp);
 
@@ -282,16 +230,18 @@ export async function PUT(req: Request) {
         location,
         notes,
       })
+      .eq("userId", session.user.id)
       .eq("outfitId", outfitId)
       .eq("wornAt", oldTimestamp);
 
     if (error) throw error;
 
     // Update stats
-    await Promise.all([
-      updateOutfitStats(supabase, outfitId, { weather, temperature, location }),
-      updateClothesStats(supabase, clothesIds),
-    ]);
+    await refreshWearStats(supabase, session.user.id, {
+      clothesIds,
+      outfitId,
+      outfitDetails: { weather, temperature, location },
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -325,10 +275,15 @@ export async function DELETE(req: Request) {
   const timestamp = `${date}T12:00:00`;
 
   try {
+    if (!(await ownsOutfit(supabase, session.user.id, outfitId))) {
+      return outfitNotFound();
+    }
+
     // Get affected clothes IDs before deletion
     const { data: affectedLogs } = await supabase
       .from("WearLog")
       .select("clothesId")
+      .eq("userId", session.user.id)
       .eq("outfitId", outfitId)
       .eq("wornAt", timestamp);
 
@@ -337,16 +292,17 @@ export async function DELETE(req: Request) {
     const { error } = await supabase
       .from("WearLog")
       .delete()
+      .eq("userId", session.user.id)
       .eq("outfitId", outfitId)
       .eq("wornAt", timestamp);
 
     if (error) throw error;
 
     // Update stats after deletion
-    await Promise.all([
-      updateOutfitStats(supabase, outfitId),
-      updateClothesStats(supabase, clothesIds),
-    ]);
+    await refreshWearStats(supabase, session.user.id, {
+      clothesIds,
+      outfitId,
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {
