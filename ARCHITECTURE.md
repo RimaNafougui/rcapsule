@@ -41,7 +41,7 @@
 | Image Storage    | Supabase Storage                                    |
 | Image Processing | AWS Lambda (background removal)                     |
 | Monitoring       | Sentry (server + client), Vercel Analytics          |
-| Testing          | Vitest + MSW (72 tests, 8 suites)                   |
+| Testing          | Vitest + MSW (272 tests, 21 suites)                   |
 
 The system is designed for **zero-ops operation**: Vercel handles scaling, Supabase handles the database plane, and Upstash Redis operates over HTTP — no persistent connections, sockets, or server management required.
 

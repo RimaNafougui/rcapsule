@@ -35,8 +35,8 @@ export function PremiumWelcome({ name, email }: Props) {
 
           <ul style={list}>
             <li style={listItem}>
-              <strong style={strong}>AI Outfit Generator</strong> — daily looks
-              curated for your weather &amp; events
+              <strong style={strong}>AI Outfit Generator</strong> — up to two
+              looks a day, matched to your weather and occasion
             </li>
             <li style={listItem}>
               <strong style={strong}>Magic Background Removal</strong> —

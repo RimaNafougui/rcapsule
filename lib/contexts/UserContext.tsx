@@ -43,11 +43,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
     if (result.ok) {
       setUser(result.data);
-      Sentry.setUser({
-        id: result.data.id,
-        email: result.data.email,
-        username: result.data.name,
-      });
+      // ID only: the privacy policy says error reports carry no name or email.
+      Sentry.setUser({ id: result.data.id });
     } else {
       // Fallback with default free status on error or auth failure
       console.error("Error fetching user:", result.error);

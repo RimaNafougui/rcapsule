@@ -3,11 +3,11 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Features",
   description:
-    "Auto-import from any store, smart taxonomy, color analysis, cost-per-wear tracking, and AI-powered outfit planning — all in one wardrobe app.",
+    "Import from online stores with a Chrome extension, smart taxonomy, color analysis, cost-per-wear tracking, and AI-powered outfit planning — all in one wardrobe app.",
   openGraph: {
     title: "Features | Rcapsule",
     description:
-      "Auto-import from any store, smart taxonomy, color analysis, cost-per-wear tracking, and AI-powered outfit planning — all in one wardrobe app.",
+      "Import from online stores with a Chrome extension, smart taxonomy, color analysis, cost-per-wear tracking, and AI-powered outfit planning — all in one wardrobe app.",
     url: "https://rcapsule.com/features",
     images: [
       {
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Features | Rcapsule",
     description:
-      "Auto-import from any store, smart taxonomy, color analysis, cost-per-wear tracking, and AI-powered outfit planning — all in one wardrobe app.",
+      "Import from online stores with a Chrome extension, smart taxonomy, color analysis, cost-per-wear tracking, and AI-powered outfit planning — all in one wardrobe app.",
     images: ["/opengraph-image"],
   },
   alternates: { canonical: "https://rcapsule.com/features" },

@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         <h1 className="text-3xl md:text-4xl font-display font-light tracking-normal mb-2">
           Privacy Policy
         </h1>
-        <p className="text-default-500 text-sm">Last updated: May 2026</p>
+        <p className="text-default-500 text-sm">Last updated: January 2027</p>
       </header>
 
       <div className="space-y-10 text-sm md:text-base leading-relaxed text-default-700">
@@ -77,10 +77,12 @@ export default function PrivacyPage() {
 
           <h3 className="font-semibold mb-2">Usage and error data</h3>
           <p>
-            We use Sentry for error monitoring and Vercel Analytics for
-            aggregate traffic analysis. These tools may collect anonymized
-            technical data such as browser type, page path, and error
-            stacktraces.
+            We use Sentry for error monitoring, and Google Analytics and Vercel
+            Analytics for traffic analysis. These tools may collect technical
+            data such as browser type, page path, and error stacktraces. If you
+            are signed in when an error happens, the error report includes your
+            account ID, but not your name or email. Google Analytics uses
+            cookies.
           </p>
         </section>
 
@@ -112,16 +114,23 @@ export default function PrivacyPage() {
               suggestions (your approximate location if you grant permission)
             </li>
             <li>
-              <strong>Loops</strong> — transactional email (account
-              confirmation, billing receipts)
+              <strong>Loops / Resend</strong> — transactional email (account
+              confirmation, billing receipts) and the newsletter
             </li>
             <li>
-              <strong>Upstash Redis</strong> — session caching and rate limiting
-              (no personal data is stored here)
+              <strong>Upstash Redis</strong> — rate limiting and temporary copies
+              of your wardrobe data and preferences, so pages load faster
             </li>
             <li>
-              <strong>Sentry / Vercel</strong> — error monitoring and
-              infrastructure
+              <strong>Amazon Web Services</strong> — background removal (the
+              photo you choose is sent for processing)
+            </li>
+            <li>
+              <strong>Google Analytics</strong> — traffic analysis
+            </li>
+            <li>
+              <strong>Sentry / Vercel</strong> — error monitoring, traffic
+              analysis, and infrastructure
             </li>
           </ul>
         </section>
@@ -153,15 +162,22 @@ export default function PrivacyPage() {
             5. Data Retention & Deletion
           </h2>
           <p className="mb-4">
-            Your data is retained as long as your account is active. You may
-            delete your account at any time from account settings, which will
-            permanently delete your wardrobe, outfits, and profile. Community
+            Your data is retained as long as your account is active. To delete
+            your account, email{" "}
+            <a
+              className="text-foreground underline underline-offset-4"
+              href="mailto:hello@rcapsule.com"
+            >
+              hello@rcapsule.com
+            </a>{" "}
+            and we will permanently delete your wardrobe, outfits, and profile.
+            Community
             content you have posted (public outfits, comments) may take up to 30
             days to be fully removed from all systems.
           </p>
           <p>
-            Stripe retains billing records as required by law. Anonymized error
-            logs from Sentry are retained for up to 90 days.
+            Stripe retains billing records as required by law. Error logs from
+            Sentry are retained for up to 90 days.
           </p>
         </section>
 

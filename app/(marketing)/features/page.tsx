@@ -22,7 +22,7 @@ import { fadeInUp, staggerContainer } from "@/components/ui/motion";
 const communityFeatures = [
   {
     title: "Discover Looks",
-    desc: "Browse a curated feed of real outfits from real people. Filter by style, season, and occasion to find inspiration that fits your life.",
+    desc: "Browse outfits people have chosen to share. Filter by season to find inspiration that fits your life.",
     icon: MagnifyingGlassIcon,
   },
   {
@@ -40,12 +40,12 @@ const communityFeatures = [
 const toolFeatures = [
   {
     title: "Auto-Import",
-    desc: "Paste a product link from your favorite store. We scrape the image, brand, and price automatically.",
+    desc: "Save an item from a store's product page with the Chrome extension. It reads the image, brand, and price for you.",
     icon: CloudArrowDownIcon,
   },
   {
     title: "Smart Taxonomy",
-    desc: "Organize by Category, Season, and Occasion. Filter your entire wardrobe in milliseconds.",
+    desc: "Organize by Category, Season, and Occasion. Filter your whole wardrobe by any of them.",
     icon: TagIcon,
   },
   {
