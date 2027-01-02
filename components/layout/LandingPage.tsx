@@ -233,7 +233,7 @@ function Hero({ stats }: { stats: CatalogueStats }) {
           <div className="grid grid-cols-12 gap-3">
             <div className="col-span-12 flex items-center justify-between mb-2">
               <span className="eyebrow text-stone">
-                Specimen — Founder closet, partial
+                Specimen — Shared catalogue
               </span>
               <span className="eyebrow text-stone hidden md:inline">
                 Live today
@@ -318,7 +318,7 @@ function SocialLayer() {
                     },
                     {
                       label: "Real outfits",
-                      body: "Outfits built from pieces they own, saved to their profile, shared because someone asked to see them.",
+                      body: "Outfits built from pieces they own, saved to their profile, shared only when they choose to.",
                     },
                     {
                       label: "Real collections",
@@ -445,29 +445,28 @@ function CollectionsMockup() {
   );
 }
 
-function SocialMockup() {
-  const profiles = [
-    { tones: ["charcoal", "ink", "bone"], user: "@m.k", loc: "Copenhagen" },
-    { tones: ["ecru", "sand", "cream"], user: "@inea", loc: "Stockholm" },
-    { tones: ["navy", "olive", "smoke"], user: "@tobias", loc: "Berlin" },
-    { tones: ["rust", "sand", "paper"], user: "@ren", loc: "Melbourne" },
+function DiscoverMockup() {
+  const seasons = [
+    { tones: ["moss", "ecru", "rose"], label: "Spring" },
+    { tones: ["paper", "sand", "denim"], label: "Summer" },
+    { tones: ["rust", "olive", "cream"], label: "Fall" },
+    { tones: ["charcoal", "navy", "bone"], label: "Winter" },
   ];
 
   return (
     <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-2">
-      {profiles.map((p) => (
-        <div key={p.user} className="border hairline p-2">
-          <div className="flex gap-0.5 mb-1">
-            {p.tones.map((t, i) => (
+      {seasons.map((s) => (
+        <div key={s.label} className="border hairline p-2 flex flex-col">
+          <div className="flex gap-0.5 mb-2 flex-1 min-h-7">
+            {s.tones.map((t) => (
               <div
-                key={i}
-                className="flex-1 h-7"
+                key={t}
+                className="flex-1"
                 style={{ backgroundColor: TONE_COLORS[t] }}
               />
             ))}
           </div>
-          <div className="eyebrow text-stone">{p.user}</div>
-          <div className="eyebrow text-stone/60">{p.loc}</div>
+          <div className="eyebrow text-stone">{s.label}</div>
         </div>
       ))}
     </div>
@@ -480,7 +479,7 @@ function Features() {
       n: "01",
       tag: "catalogue",
       title: "Everything you own, in one place",
-      body: "Add pieces by photo, link, or receipt. Tag by brand, season, colour, occasion. Your whole wardrobe — searchable and shareable.",
+      body: "Add pieces by photo, or save them from a store with the Chrome extension. Tag by brand, season, colour, occasion. Your whole wardrobe — searchable and shareable.",
       mock: <CatalogueMockup />,
     },
     {
@@ -502,7 +501,7 @@ function Features() {
       tag: "Discover",
       title: "Follow real closets that inspire you",
       body: "Discover public profiles of real wardrobes. Follow the people whose actual style — not their filtered feed — you want to see more of.",
-      mock: <SocialMockup />,
+      mock: <DiscoverMockup />,
     },
   ];
 
@@ -515,6 +514,9 @@ function Features() {
         <div className="grid grid-cols-12 gap-6 mb-16 md:mb-24">
           <Reveal className="col-span-12 md:col-span-3">
             <div className="eyebrow text-stone">03 · What you can do</div>
+            <div className="mt-2 text-[13px] font-light text-stone">
+              Previews use sample data.
+            </div>
           </Reveal>
           <Reveal className="col-span-12 md:col-span-9">
             <h2 className="lp-display text-[clamp(40px,6.5vw,104px)]">
@@ -569,7 +571,7 @@ function HowItWorks() {
       n: "01",
       label: "Add",
       title: "Add your pieces",
-      body: "Photograph what you own, paste a link, or scan a receipt. Your wardrobe, catalogued and organized.",
+      body: "Photograph what you own, or save pieces from a store page with the Chrome extension. Your wardrobe, catalogued and organized.",
     },
     {
       n: "02",
@@ -723,6 +725,9 @@ function CollectionsSection() {
         <div className="grid grid-cols-12 gap-6 mb-16 md:mb-20">
           <Reveal className="col-span-12 md:col-span-3">
             <div className="eyebrow text-stone">05 · Collections</div>
+            <div className="mt-2 text-[13px] font-light text-stone">
+              Sample collections.
+            </div>
           </Reveal>
           <Reveal className="col-span-12 md:col-span-9">
             <h2 className="lp-display text-[clamp(40px,6.5vw,104px)]">

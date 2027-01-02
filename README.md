@@ -1,14 +1,21 @@
-# Rcapsule — Your Digital Wardrobe
+# Rcapsule
 
-A full-stack wardrobe management and fashion community platform. Catalogue your clothing, build outfits, track wear, and discover real looks from real people.
+A digital wardrobe: catalogue the clothes you own, build outfits, log what you wear, and see what each piece costs you per wear.
+
+People buy duplicates and forget what they own because nobody keeps a record of their closet. Rcapsule is that record. It is live, early, and built by one person.
 
 [![Live Demo](https://img.shields.io/badge/demo-live-brightgreen)](https://rcapsule.com)
-[![GitHub](https://img.shields.io/badge/github-repo-blue)](https://github.com/RimaNafougui/rcapsule)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Showcase
-
 ![Showcase](public/images/showcase.gif)
+
+**Built with** Next.js, React, TypeScript (strict), PostgreSQL (Supabase), Redis, Stripe, AWS Lambda, and Sentry. 272 tests run in CI on every pull request.
+
+## Three decisions worth reading
+
+1. **Wear counts are recounted, never incremented.** Adding 1 on each log drifts as soon as a log is edited, deleted, or saved twice. Each change recounts distinct days from the wear log, so the number behind cost per wear matches the history. ([code](lib/services/wear-stats.ts), [tests](tests/api/wear-counts.test.ts))
+2. **A failed Stripe event is retried, not lost.** Database errors return a 500 so Stripe sends the event again, and an event is marked as processed only after it succeeds. ([code](app/api/webhooks/stripe/route.ts))
+3. **The cache is allowed to fail.** If a Redis cache read or write fails, the request falls back to the database. The app gets slower, not broken. ([code](lib/redis.ts))
 
 ## Table of Contents
 
@@ -29,6 +36,9 @@ A full-stack wardrobe management and fashion community platform. Catalogue your 
 - [Deployment](#deployment)
 
 ## Features
+
+<details>
+<summary>Full feature list</summary>
 
 ### Wardrobe Management
 
@@ -74,6 +84,8 @@ A full-stack wardrobe management and fashion community platform. Catalogue your 
 - **Reports Queue** — Review and resolve user-submitted reports
 - **Broadcast** — Send platform-wide announcements/notifications
 - Every admin page and every `/api/admin/*` handler calls `requireAdmin()`, which checks `role === "admin"` from the session
+
+</details>
 
 ## Architecture
 

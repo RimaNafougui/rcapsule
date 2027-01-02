@@ -80,7 +80,7 @@ export default function PricingPage() {
         name: "How does the AI work?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "Our AI analyzes your clothing items, local weather data, and style preferences to generate cohesive outfits. It learns what you like the more you log your daily looks.",
+          text: "Our AI analyzes your clothing items, local weather data, and style preferences to generate cohesive outfits. It also avoids pieces you wore recently. You can ask for up to two outfits a day.",
         },
       },
       {
@@ -96,7 +96,7 @@ export default function PricingPage() {
         name: "Can I export my data?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "Yes. You own your data. You can export your entire wardrobe catalogue and usage logs at any time from your account settings.",
+          text: "You own your data. There is no export button yet, but you can request a copy by emailing hello@rcapsule.com.",
         },
       },
       {
@@ -225,6 +225,7 @@ export default function PricingPage() {
               <FeatureItem included text="Manual Outfit Canvas" />
               <FeatureItem included text="Basic Wardrobe Stats" />
               <FeatureItem included text="Calendar Log" />
+              <FeatureItem included text="Unlimited Collections" />
               <div className="h-px w-full bg-default-200 my-2" />
               <FeatureItem included={false} text="AI Outfit Generator" />
               <FeatureItem included={false} text="Magic Background Removal" />
@@ -293,7 +294,7 @@ export default function PricingPage() {
                     AI Outfit Generator
                   </span>
                   <span className="text-xs opacity-60 font-light">
-                    Daily looks curated for your weather & events.
+                    Up to two looks a day, matched to your weather and occasion.
                   </span>
                 </div>
               </li>
@@ -326,10 +327,6 @@ export default function PricingPage() {
 
               <li className="flex items-center gap-3 text-sm font-light">
                 <CheckIcon className="w-4 h-4 shrink-0" />
-                <span className="font-medium">Unlimited Collections</span>
-              </li>
-              <li className="flex items-center gap-3 text-sm font-light">
-                <CheckIcon className="w-4 h-4 shrink-0" />
                 <span className="font-medium">Cost-Per-Wear Analytics</span>
               </li>
               <li className="flex items-center gap-3 text-sm font-light">
@@ -343,9 +340,7 @@ export default function PricingPage() {
 
       {/* FAQ */}
       <div className="max-w-2xl mx-auto mt-24 text-center pb-20">
-        <p className="font-display italic text-2xl mb-6">
-          &ldquo;It&apos;s like having a stylist in your pocket.&rdquo;
-        </p>
+        <h2 className="font-display italic text-2xl mb-6">Questions</h2>
         <div className="h-px w-20 bg-default-300 mx-auto mb-12" />
 
         <Accordion
@@ -362,8 +357,8 @@ export default function PricingPage() {
             title="How does the AI work?"
           >
             Our AI analyzes your clothing items, local weather data, and style
-            preferences to generate cohesive outfits. It learns what you like
-            the more you log your daily looks.
+            preferences to generate cohesive outfits. It also avoids pieces you
+            wore recently. You can ask for up to two outfits a day.
           </AccordionItem>
           <AccordionItem
             key="2"
@@ -379,8 +374,8 @@ export default function PricingPage() {
             aria-label="export"
             title="Can I export my data?"
           >
-            Yes. You own your data. You can export your entire wardrobe
-            catalogue and usage logs at any time from your account settings.
+            You own your data. There is no export button yet, but you can
+            request a copy by emailing hello@rcapsule.com.
           </AccordionItem>
           <AccordionItem
             key="4"
