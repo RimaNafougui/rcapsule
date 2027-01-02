@@ -172,7 +172,7 @@ function Hero({ stats }: { stats: CatalogueStats }) {
         {/* Top meta strip */}
         <Reveal fade className="grid grid-cols-12 gap-6 mb-16 md:mb-24">
           <div className="col-span-6 md:col-span-3 eyebrow text-stone">
-            № 001 / Pre-launch
+            № 001 / Digital wardrobe
           </div>
           <div className="col-span-6 md:col-span-3 eyebrow text-stone md:text-left text-right">
             {date}
@@ -837,9 +837,8 @@ function FinalCTA() {
           <div className="col-span-12 md:col-span-5 md:text-right">
             <div className="eyebrow text-mist">The fine print</div>
             <p className="mt-3 text-mist text-[14px] font-light leading-snug max-w-sm md:ml-auto">
-              Pre-launch. One user so far (the founder). No waitlist, no queue.
-              Sign up, catalogue your wardrobe, and the community opens as
-              people join.
+              New and built by one person. No waitlist, no queue. Sign up,
+              catalogue your wardrobe, and help shape what comes next.
             </p>
           </div>
         </Reveal>
